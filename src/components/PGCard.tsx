@@ -1,7 +1,10 @@
+"use client";
+
 import { Heart, Star, MapPin } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { PGListing, amenityIcons } from '@/data/mockData';
+import { PGListing } from '@/data/mockData';
+import { getAmenityIcon } from '@/lib/amenityCityCategoryIcons';
 import { useState } from 'react';
 
 import pgRoom1 from '@/assets/pg-room-1.jpg';
@@ -13,14 +16,15 @@ const images = [pgRoom1, pgRoom2, pgRoom3, pgRoom4];
 
 const PGCard = ({ listing, index = 0 }: { listing: PGListing; index?: number }) => {
   const [saved, setSaved] = useState(false);
-  const image = images[parseInt(listing.id) % images.length];
+ 
+ 
 
   const genderBadgeClass =
     listing.gender === 'boys'
-      ? 'bg-blue-100 text-blue-700'
+      ? 'bg-foreground/80 text-background border border-transparent'
       : listing.gender === 'girls'
-      ? 'bg-pink-100 text-pink-700'
-      : 'bg-accent/20 text-accent';
+      ? 'bg-primary/90 text-primary-foreground border border-transparent'
+      : 'bg-teal/90 text-teal-foreground border border-transparent';
 
   return (
     <motion.div
@@ -28,11 +32,11 @@ const PGCard = ({ listing, index = 0 }: { listing: PGListing; index?: number }) 
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.08, duration: 0.4 }}
     >
-      <Link to={`/pg/${listing.id}`} className="group block">
-        <div className="bg-card rounded-2xl overflow-hidden card-shadow hover:card-shadow-hover transition-all duration-300 group-hover:scale-[1.02]">
+      <Link href={`/pg/${listing.id}`} className="group block">
+        <div className="bg-card rounded-2xl overflow-hidden card-shadow hover:card-shadow-hover border border-transparent group-hover:border-teal/25 transition-all duration-300">
           <div className="relative aspect-[4/3] overflow-hidden">
             <img
-              src={image}
+              src={listing.images[0]}
               alt={listing.name}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
@@ -43,8 +47,8 @@ const PGCard = ({ listing, index = 0 }: { listing: PGListing; index?: number }) 
             </div>
             <button
               onClick={(e) => {
-                e.preventDefault();
-                setSaved(!saved);
+                 e.preventDefault();
+                 setSaved(!saved);
               }}
               className="absolute top-3 right-3 p-2 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card transition-colors"
             >
@@ -60,7 +64,7 @@ const PGCard = ({ listing, index = 0 }: { listing: PGListing; index?: number }) 
             <div className="flex items-start justify-between gap-2">
               <h3 className="font-display font-semibold text-foreground text-sm leading-tight">{listing.name}</h3>
               <div className="flex items-center gap-1 flex-shrink-0">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <Star className="w-3.5 h-3.5 fill-accent text-accent" />
                 <span className="text-sm font-medium text-foreground">{listing.rating}</span>
                 <span className="text-xs text-muted-foreground">({listing.reviewCount})</span>
               </div>
@@ -70,14 +74,18 @@ const PGCard = ({ listing, index = 0 }: { listing: PGListing; index?: number }) 
               <span className="text-xs text-muted-foreground truncate">{listing.address}</span>
             </div>
             <div className="flex items-center gap-1.5 mt-3 flex-wrap">
-              {listing.amenities.slice(0, 4).map((amenity) => (
-                <span
-                  key={amenity}
-                  className="text-xs bg-secondary px-2 py-1 rounded-md text-secondary-foreground"
-                >
-                  {amenityIcons[amenity]} {amenity}
-                </span>
-              ))}
+              {listing.amenities.slice(0, 4).map((amenity) => {
+                const AmIcon = getAmenityIcon(amenity);
+                return (
+                  <span
+                    key={amenity}
+                    className="inline-flex items-center gap-1 text-xs bg-teal/8 text-teal px-2 py-1 rounded-md border border-teal/15"
+                  >
+                    <AmIcon className="w-3 h-3 shrink-0" aria-hidden />
+                    {amenity}
+                  </span>
+                );
+              })}
               {listing.amenities.length > 4 && (
                 <span className="text-xs text-muted-foreground">+{listing.amenities.length - 4}</span>
               )}

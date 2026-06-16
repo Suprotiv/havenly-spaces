@@ -1,4 +1,7 @@
-import { Link, useLocation } from 'react-router-dom';
+"use client";
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Search, Heart, MapPin, User, Home } from 'lucide-react';
 
 const tabs = [
@@ -10,19 +13,21 @@ const tabs = [
 ];
 
 const BottomNav = () => {
-  const { pathname } = useLocation();
+  const pathname = usePathname();
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border nav-shadow md:hidden">
       <div className="flex items-center justify-around py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         {tabs.map((tab) => {
-          const isActive = pathname === tab.path || (tab.path === '/listings' && pathname.startsWith('/listings'));
+          const isActive =
+            pathname === tab.path ||
+            (tab.path === '/listings' && pathname.startsWith('/listings'));
           return (
             <Link
               key={tab.label}
-              to={tab.path}
+              href={tab.path}
               className={`flex flex-col items-center gap-0.5 px-3 py-1 transition-colors ${
-                isActive ? 'text-primary' : 'text-muted-foreground'
+                isActive ? 'text-teal' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <tab.icon className="w-5 h-5" />

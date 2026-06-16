@@ -1,27 +1,69 @@
-import { useParams, Link } from 'react-router-dom';
-import { pgListings, amenityIcons } from '@/data/mockData';
-import { ArrowLeft, Star, MapPin, Heart, Share2, Phone, Calendar, ChevronRight } from 'lucide-react';
+"use client";
+
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { pgListings, type PGListing } from '@/data/mockData';
+import { fetchPublicListingById } from '@/lib/api/listings';
+import { getAmenityIcon } from '@/lib/amenityCityCategoryIcons';
+import { ArrowLeft, Star, MapPin, Heart, Share2, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ListingInquiryDialogs } from '@/components/pg/ListingInquiryDialogs';
 
 import pgRoom1 from '@/assets/pg-room-1.jpg';
 import pgRoom2 from '@/assets/pg-room-2.jpg';
 import pgRoom3 from '@/assets/pg-room-3.jpg';
 import pgRoom4 from '@/assets/pg-room-4.jpg';
 
-const galleryImages = [pgRoom1, pgRoom2, pgRoom3, pgRoom4];
+const galleryImageData = [pgRoom1, pgRoom2, pgRoom3, pgRoom4];
+const galleryImages = galleryImageData.map((img) =>
+  typeof img === 'string' ? img : img.src
+);
 
 const PGDetail = () => {
-  const { id } = useParams();
-  const pg = pgListings.find((p) => p.id === id);
+  const params = useParams();
+  const id = params?.id as string;
+  const [pg, setPg] = useState<PGListing | null | undefined>(undefined);
   const [activeImage, setActiveImage] = useState(0);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!id) {
+      setPg(null);
+      return;
+    }
+    void (async () => {
+      const fromApi = await fetchPublicListingById(id);
+      if (cancelled) return;
+      if (fromApi) {
+        setPg(fromApi);
+        return;
+      }
+      setPg(pgListings.find((p) => p.id === id) ?? null);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    setActiveImage(0);
+  }, [pg?.id]);
+
+  if (pg === undefined) {
+    return (
+      <div className="container py-20 text-center text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
 
   if (!pg) {
     return (
       <div className="container py-20 text-center">
         <h2 className="text-2xl font-display font-bold text-foreground">PG not found</h2>
-        <Link to="/listings" className="text-primary mt-4 inline-block hover:underline">
+        <Link href="/listings" className="text-primary mt-4 inline-block hover:underline">
           Browse all listings
         </Link>
       </div>
@@ -30,11 +72,13 @@ const PGDetail = () => {
 
   const genderLabel = pg.gender === 'coliving' ? 'Co-living' : pg.gender === 'boys' ? 'Boys Only' : 'Girls Only';
 
+  const displayImages = pg.images.length > 0 ? pg.images : galleryImages;
+
   return (
     <div className="pb-24 md:pb-0">
       {/* Top bar */}
       <div className="container py-4 flex items-center justify-between">
-        <Link to="/listings" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <Link href="/listings" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back
         </Link>
         <div className="flex items-center gap-2">
@@ -59,19 +103,19 @@ const PGDetail = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded-2xl overflow-hidden">
           <div className="md:col-span-2 md:row-span-2">
             <img
-              src={galleryImages[activeImage]}
+              src={displayImages[activeImage]}
               alt={pg.name}
               className="w-full h-64 md:h-full object-cover cursor-pointer hover:opacity-95 transition-opacity"
               width={800}
               height={600}
             />
           </div>
-          {galleryImages.filter((_, i) => i !== activeImage).slice(0, 2).map((img, i) => (
+          {displayImages.filter((_, i) => i !== activeImage).slice(0, 2).map((img, i) => (
             <div key={i} className="hidden md:block">
               <img
                 src={img}
                 alt={`${pg.name} view ${i + 2}`}
-                onClick={() => setActiveImage(galleryImages.indexOf(img))}
+                onClick={() => setActiveImage(displayImages.indexOf(img))}
                 className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
                 loading="lazy"
                 width={800}
@@ -82,7 +126,7 @@ const PGDetail = () => {
         </div>
         {/* Mobile image dots */}
         <div className="flex items-center justify-center gap-2 mt-3 md:hidden">
-          {galleryImages.map((_, i) => (
+          {displayImages.map((_, i) => (
             <button
               key={i}
               onClick={() => setActiveImage(i)}
@@ -108,19 +152,19 @@ const PGDetail = () => {
                     <span>{pg.address}, {pg.city}</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 bg-secondary px-3 py-1.5 rounded-xl flex-shrink-0">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                <div className="flex items-center gap-1 bg-accent/15 px-3 py-1.5 rounded-xl flex-shrink-0">
+                  <Star className="w-4 h-4 fill-accent text-accent" />
                   <span className="font-semibold text-foreground">{pg.rating}</span>
                   <span className="text-xs text-muted-foreground">({pg.reviewCount})</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 mt-4">
-                <span className="px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium">
+              <div className="flex items-center gap-2 mt-4 flex-wrap">
+                <span className="px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-sm font-medium">
                   {genderLabel}
                 </span>
                 {pg.roomTypes.map((r) => (
-                  <span key={r} className="px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-sm">
+                  <span key={r} className="px-3 py-1.5 rounded-full bg-teal/10 text-teal border border-teal/20 text-sm font-medium">
                     {r}
                   </span>
                 ))}
@@ -135,12 +179,15 @@ const PGDetail = () => {
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
               <h2 className="text-lg font-display font-semibold text-foreground mb-4">Amenities</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {pg.amenities.map((amenity) => (
-                  <div key={amenity} className="flex items-center gap-3 p-3 rounded-xl bg-secondary">
-                    <span className="text-xl">{amenityIcons[amenity]}</span>
-                    <span className="text-sm font-medium text-foreground">{amenity}</span>
-                  </div>
-                ))}
+                {pg.amenities.map((amenity) => {
+                  const AmIcon = getAmenityIcon(amenity);
+                  return (
+                    <div key={amenity} className="flex items-center gap-3 p-3 rounded-xl bg-teal/5 border border-teal/15">
+                      <AmIcon className="w-5 h-5 text-teal shrink-0" aria-hidden />
+                      <span className="text-sm font-medium text-foreground">{amenity}</span>
+                    </div>
+                  );
+                })}
               </div>
             </motion.div>
 
@@ -160,9 +207,9 @@ const PGDetail = () => {
               <h2 className="text-lg font-display font-semibold text-foreground mb-3">Nearby Places</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {pg.nearbyPlaces.map((place) => (
-                  <div key={place.name} className="flex items-center justify-between p-3 rounded-xl bg-secondary">
+                  <div key={place.name} className="flex items-center justify-between p-3 rounded-xl bg-secondary border border-border">
                     <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-muted-foreground" />
+                      <MapPin className="w-4 h-4 text-teal" />
                       <span className="text-sm text-foreground">{place.name}</span>
                     </div>
                     <span className="text-xs text-muted-foreground">{place.distance}</span>
@@ -188,14 +235,7 @@ const PGDetail = () => {
                 <p className="text-xs text-muted-foreground mt-1">Starting price for shared room</p>
               </div>
 
-              <div className="space-y-3">
-                <button className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
-                  <Calendar className="w-4 h-4" /> Schedule a Visit
-                </button>
-                <button className="w-full py-3.5 rounded-xl bg-secondary text-secondary-foreground font-semibold text-sm hover:bg-secondary/80 transition-colors flex items-center justify-center gap-2">
-                  <Phone className="w-4 h-4" /> Contact Owner
-                </button>
-              </div>
+              <ListingInquiryDialogs listingId={pg.id} listingTitle={pg.name} />
 
               <p className="text-xs text-muted-foreground text-center">Free cancellation • No commitment</p>
             </motion.div>

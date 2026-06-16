@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { allAmenities, amenityIcons } from '@/data/mockData';
+import { allAmenities, getAmenityIcon } from '@/lib/amenityCityCategoryIcons';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export interface Filters {
@@ -119,7 +119,7 @@ const FilterBar = ({ filters, onChange }: FilterBarProps) => {
                       onChange={(e) =>
                         onChange({ ...filters, priceRange: [Number(e.target.value), filters.priceRange[1]] })
                       }
-                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:border-black dark:focus:border-white focus:ring-1 focus:ring-black dark:focus:ring-white focus:ring-offset-0"
                       step={500}
                     />
                   </div>
@@ -132,7 +132,7 @@ const FilterBar = ({ filters, onChange }: FilterBarProps) => {
                       onChange={(e) =>
                         onChange({ ...filters, priceRange: [filters.priceRange[0], Number(e.target.value)] })
                       }
-                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:border-black dark:focus:border-white focus:ring-1 focus:ring-black dark:focus:ring-white focus:ring-offset-0"
                       step={500}
                     />
                   </div>
@@ -142,19 +142,23 @@ const FilterBar = ({ filters, onChange }: FilterBarProps) => {
               <div>
                 <h4 className="text-sm font-semibold text-foreground mb-3">Amenities</h4>
                 <div className="flex flex-wrap gap-2">
-                  {allAmenities.map((amenity) => (
-                    <button
-                      key={amenity}
-                      onClick={() => toggleAmenity(amenity)}
-                      className={`px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                        filters.amenities.includes(amenity)
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                      }`}
-                    >
-                      {amenityIcons[amenity]} {amenity}
-                    </button>
-                  ))}
+                  {allAmenities.map((amenity) => {
+                    const AmIcon = getAmenityIcon(amenity);
+                    return (
+                      <button
+                        key={amenity}
+                        onClick={() => toggleAmenity(amenity)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                          filters.amenities.includes(amenity)
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        }`}
+                      >
+                        <AmIcon className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                        {amenity}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
