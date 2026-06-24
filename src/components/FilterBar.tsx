@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { allAmenities, getAmenityIcon } from '@/lib/amenityCityCategoryIcons';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Slider } from '@/components/ui/slider';
 
 export interface Filters {
   priceRange: [number, number];
@@ -10,8 +11,12 @@ export interface Filters {
   roomType: string | null;
 }
 
+const PRICE_MIN = 0;
+const PRICE_MAX = 20000;
+const PRICE_STEP = 500;
+
 const defaultFilters: Filters = {
-  priceRange: [0, 20000],
+  priceRange: [PRICE_MIN, PRICE_MAX],
   gender: null,
   amenities: [],
   roomType: null,
@@ -37,7 +42,7 @@ const FilterBar = ({ filters, onChange }: FilterBarProps) => {
     filters.gender,
     filters.roomType,
     filters.amenities.length > 0 ? true : null,
-    filters.priceRange[0] > 0 || filters.priceRange[1] < 20000 ? true : null,
+    filters.priceRange[0] > PRICE_MIN || filters.priceRange[1] < PRICE_MAX ? true : null,
   ].filter(Boolean).length;
 
   const reset = () => onChange(defaultFilters);
@@ -109,33 +114,25 @@ const FilterBar = ({ filters, onChange }: FilterBarProps) => {
           >
             <div className="pt-4 pb-2 space-y-5">
               <div>
-                <h4 className="text-sm font-semibold text-foreground mb-3">Price Range</h4>
-                <div className="flex items-center gap-4">
-                  <div className="flex-1">
-                    <label className="text-xs text-muted-foreground">Min ₹</label>
-                    <input
-                      type="number"
-                      value={filters.priceRange[0]}
-                      onChange={(e) =>
-                        onChange({ ...filters, priceRange: [Number(e.target.value), filters.priceRange[1]] })
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h4 className="text-sm font-semibold text-foreground">Price Range</h4>
+                  <span className="shrink-0 text-sm font-medium text-muted-foreground">
+                    ₹{filters.priceRange[0].toLocaleString('en-IN')} - ₹{filters.priceRange[1].toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="px-2">
+                  <Slider
+                    min={PRICE_MIN}
+                    max={PRICE_MAX}
+                    step={PRICE_STEP}
+                    minStepsBetweenThumbs={1}
+                    value={filters.priceRange}
+                    onValueChange={(value) => {
+                      if (value.length === 2) {
+                        onChange({ ...filters, priceRange: [value[0], value[1]] });
                       }
-                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:border-black dark:focus:border-white focus:ring-1 focus:ring-black dark:focus:ring-white focus:ring-offset-0"
-                      step={500}
-                    />
-                  </div>
-                  <span className="text-muted-foreground mt-5">—</span>
-                  <div className="flex-1">
-                    <label className="text-xs text-muted-foreground">Max ₹</label>
-                    <input
-                      type="number"
-                      value={filters.priceRange[1]}
-                      onChange={(e) =>
-                        onChange({ ...filters, priceRange: [filters.priceRange[0], Number(e.target.value)] })
-                      }
-                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:border-black dark:focus:border-white focus:ring-1 focus:ring-black dark:focus:ring-white focus:ring-offset-0"
-                      step={500}
-                    />
-                  </div>
+                    }}
+                  />
                 </div>
               </div>
 
@@ -179,4 +176,4 @@ const FilterBar = ({ filters, onChange }: FilterBarProps) => {
 };
 
 export default FilterBar;
-export { defaultFilters };
+export { defaultFilters, PRICE_MAX, PRICE_MIN, PRICE_STEP };

@@ -27,10 +27,14 @@ export type PublicListingRow = {
   houseRules?: string[];
   nearby_places?: { name?: string; distance?: string }[];
   nearbyPlaces?: { name?: string; distance?: string }[];
+  owner_user_id?: string;
+  ownerUserId?: string;
+  owner_name?: string;
+  ownerName?: string;
 };
 
 function apiBase() {
-  return process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:4000';
+  return process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') || '';
 }
 
 function normalizeGender(raw: string | undefined): PGListing['gender'] {
@@ -83,6 +87,8 @@ export function mapPublicRowToPGListing(row: PublicListingRow): PGListing {
     images,
     houseRules: row.house_rules ?? row.houseRules ?? [],
     nearbyPlaces: normalizeNearby(row.nearby_places ?? row.nearbyPlaces),
+    ownerUserId: row.owner_user_id ?? row.ownerUserId,
+    ownerName: row.owner_name ?? row.ownerName,
   };
 }
 
@@ -119,7 +125,7 @@ export async function fetchPublicListings(
   const options: FetchPublicListingsOptions =
     typeof cityOrOptions === 'object' && cityOrOptions !== null
       ? cityOrOptions
-      : { city: cityOrOptions };
+      : { city: typeof cityOrOptions === 'string' ? cityOrOptions : null };
   const city = options.city;
 
   try {

@@ -11,7 +11,7 @@ import { parseAuthPayload } from "@/lib/auth/session";
 import { readErrorMessage } from "@/lib/api/http";
 
 function apiBase() {
-  return process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:4000";
+  return process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "";
 }
 
 function safeReturnTo(raw: string | null): string {

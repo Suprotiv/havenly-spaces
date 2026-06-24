@@ -14,6 +14,7 @@ import {
   persistSession,
   type HavenlyAuthSession,
 } from "@/lib/auth/session";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type SeekerAuthState = {
   session: HavenlyAuthSession | null;
@@ -47,6 +48,11 @@ export function SeekerAuthProvider({ children }: { children: React.ReactNode }) 
   const signOut = useCallback(() => {
     clearStoredSession();
     setSessionState(null);
+    try {
+      void getSupabaseBrowserClient().auth.signOut();
+    } catch {
+      // Local session is still cleared when browser Supabase is not configured.
+    }
   }, []);
 
   const value = useMemo(

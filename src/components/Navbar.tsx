@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Heart, LogOut, Search } from "lucide-react";
+import { Heart, LogOut, MessageCircle, Search } from "lucide-react";
 import { useSeekerSession } from "@/components/SeekerAuthProvider";
 import { Button } from "@/components/ui/button";
 import SearchBar from "@/components/SearchBar";
+import { useMessaging } from "@/components/messaging/MessagingProvider";
 
 const Navbar = () => {
   const { session, loading, signOut } = useSeekerSession();
+  const { openInbox, totalUnread } = useMessaging();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement | null>(null);
 
@@ -56,7 +58,7 @@ const Navbar = () => {
 
           {searchOpen ? (
             <div className="absolute left-1/2 top-full z-50 mt-3 w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2">
-              <SearchBar autoFocus />
+              <SearchBar variant="navbar" autoFocus onOpenChange={setSearchOpen} />
             </div>
           ) : null}
         </div>
@@ -65,6 +67,21 @@ const Navbar = () => {
           <Link href="/favorites" className="p-2.5 rounded-full hover:bg-teal/10 hover:text-teal transition-colors">
             <Heart className="w-5 h-5 text-muted-foreground" />
           </Link>
+          {!loading && session ? (
+            <button
+              type="button"
+              onClick={() => void openInbox()}
+              className="relative rounded-full p-2.5 transition-colors hover:bg-teal/10 hover:text-teal"
+              aria-label={`Open messages${totalUnread ? `, ${totalUnread} unread` : ""}`}
+            >
+              <MessageCircle className="h-5 w-5 text-muted-foreground" />
+              {totalUnread > 0 ? (
+                <span className="absolute right-0 top-0 min-w-4 rounded-full bg-primary px-1 text-[9px] font-bold leading-4 text-primary-foreground">
+                  {totalUnread > 99 ? "99+" : totalUnread}
+                </span>
+              ) : null}
+            </button>
+          ) : null}
           {!loading && session ? (
             <>
               <span className="max-w-[140px] truncate text-xs text-muted-foreground" title={session.user.email ?? ""}>

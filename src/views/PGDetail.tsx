@@ -9,6 +9,8 @@ import { ArrowLeft, Star, MapPin, Heart, Share2, ChevronRight } from 'lucide-rea
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { ListingInquiryDialogs } from '@/components/pg/ListingInquiryDialogs';
+import { ListingReviews } from '@/components/pg/ListingReviews';
+import { MessageUserButton } from '@/components/messaging/MessageUserButton';
 
 import pgRoom1 from '@/assets/pg-room-1.jpg';
 import pgRoom2 from '@/assets/pg-room-2.jpg';
@@ -75,7 +77,7 @@ const PGDetail = () => {
   const displayImages = pg.images.length > 0 ? pg.images : galleryImages;
 
   return (
-    <div className="pb-24 md:pb-0">
+    <div className="pb-24 md:pb-20">
       {/* Top bar */}
       <div className="container py-4 flex items-center justify-between">
         <Link href="/listings" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
@@ -217,6 +219,24 @@ const PGDetail = () => {
                 ))}
               </div>
             </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+              <ListingReviews
+                listingId={pg.id}
+                listingTitle={pg.name}
+                onSummaryChange={(summary) => {
+                  setPg((current) =>
+                    current
+                      ? {
+                          ...current,
+                          rating: summary.rating,
+                          reviewCount: summary.reviewCount,
+                        }
+                      : current,
+                  );
+                }}
+              />
+            </motion.div>
           </div>
 
           {/* Booking Card */}
@@ -236,6 +256,14 @@ const PGDetail = () => {
               </div>
 
               <ListingInquiryDialogs listingId={pg.id} listingTitle={pg.name} />
+
+              <MessageUserButton
+                peerId={pg.ownerUserId}
+                peerName={pg.ownerName}
+                contextId={pg.id}
+                contextTitle={pg.name}
+                className="w-full"
+              />
 
               <p className="text-xs text-muted-foreground text-center">Free cancellation • No commitment</p>
             </motion.div>

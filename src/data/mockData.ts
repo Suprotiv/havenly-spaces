@@ -25,6 +25,8 @@ export interface PGListing {
   images: string[];
   houseRules: string[];
   nearbyPlaces: { name: string; distance: string }[];
+  ownerUserId?: string;
+  ownerName?: string;
 }
 
 export const cities = [

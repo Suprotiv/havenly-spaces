@@ -10,7 +10,7 @@ type ListingsMapProps = {
   searchCenter?: Coordinates | null;
   searchLabel?: string | null;
   radiusKm?: number;
-  onRadiusChange?: (radiusKm: number) => void;
+  onViewportChange?: (center: Coordinates, radiusKm: number) => void;
 };
 
 const INDIA_CENTER: Coordinates = { latitude: 21.1466, longitude: 79.0882 };
@@ -74,33 +74,35 @@ export default function ListingsMap({
   searchCenter,
   searchLabel,
   radiusKm = 12,
-  onRadiusChange,
+  onViewportChange,
 }: ListingsMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const resultsLayerRef = useRef<L.LayerGroup | null>(null);
   const radiusKmRef = useRef(radiusKm);
   const searchCenterRef = useRef<Coordinates | null | undefined>(searchCenter);
-  const onRadiusChangeRef = useRef(onRadiusChange);
+  const onViewportChangeRef = useRef(onViewportChange);
   const autoFitKeyRef = useRef<string | null>(null);
   const suppressNextAutoFitRef = useRef(false);
   const ignoreRadiusReportingRef = useRef(false);
 
   const visibleListings = useMemo(() => listings.filter(hasCoordinates), [listings]);
   const fallbackCenter = searchCenter ?? averageCoordinates(visibleListings) ?? INDIA_CENTER;
+  const initialCenterRef = useRef(fallbackCenter);
 
   useEffect(() => {
     radiusKmRef.current = radiusKm;
     searchCenterRef.current = searchCenter;
-    onRadiusChangeRef.current = onRadiusChange;
-  }, [onRadiusChange, radiusKm, searchCenter]);
+    onViewportChangeRef.current = onViewportChange;
+  }, [onViewportChange, radiusKm, searchCenter]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container || mapRef.current) return;
+    const initialCenter = initialCenterRef.current;
 
     const map = L.map(container, {
-      center: [fallbackCenter.latitude, fallbackCenter.longitude],
+      center: [initialCenter.latitude, initialCenter.longitude],
       scrollWheelZoom: true,
       zoom: 12,
       zoomControl: true,
@@ -115,14 +117,18 @@ export default function ListingsMap({
     mapRef.current = map;
     resultsLayerRef.current = resultsLayer;
 
-    let radiusUpdateTimeout: number | undefined;
-    const maybeSyncRadius = () => {
+    let viewportUpdateTimeout: number | undefined;
+    const maybeSyncViewport = () => {
       if (ignoreRadiusReportingRef.current) return;
 
-      const center = searchCenterRef.current;
-      const onChange = onRadiusChangeRef.current;
-      if (!center || !onChange) return;
+      const onChange = onViewportChangeRef.current;
+      if (!onChange) return;
 
+      const center = map.getCenter();
+      const nextCenter: Coordinates = {
+        latitude: center.lat,
+        longitude: center.lng,
+      };
       const bounds = map.getBounds();
       const corners: Coordinates[] = [
         { latitude: bounds.getNorth(), longitude: bounds.getEast() },
@@ -131,29 +137,31 @@ export default function ListingsMap({
         { latitude: bounds.getSouth(), longitude: bounds.getWest() },
       ];
       const visibleRadiusKm = Math.ceil(
-        Math.max(...corners.map((corner) => distanceKm(center, corner))),
+        Math.max(...corners.map((corner) => distanceKm(nextCenter, corner))),
       );
+      const previousCenter = searchCenterRef.current;
+      const centerMovedKm = previousCenter ? distanceKm(previousCenter, nextCenter) : Number.POSITIVE_INFINITY;
 
-      if (Math.abs(visibleRadiusKm - radiusKmRef.current) >= 4) {
-        window.clearTimeout(radiusUpdateTimeout);
-        radiusUpdateTimeout = window.setTimeout(() => {
+      if (centerMovedKm >= 0.2 || Math.abs(visibleRadiusKm - radiusKmRef.current) >= 4) {
+        window.clearTimeout(viewportUpdateTimeout);
+        viewportUpdateTimeout = window.setTimeout(() => {
           suppressNextAutoFitRef.current = true;
-          onRadiusChangeRef.current?.(visibleRadiusKm);
+          onViewportChangeRef.current?.(nextCenter, visibleRadiusKm);
         }, 250);
       }
     };
 
-    map.on("zoomend moveend", maybeSyncRadius);
+    map.on("zoomend moveend", maybeSyncViewport);
 
     return () => {
-      window.clearTimeout(radiusUpdateTimeout);
-      map.off("zoomend moveend", maybeSyncRadius);
+      window.clearTimeout(viewportUpdateTimeout);
+      map.off("zoomend moveend", maybeSyncViewport);
       resultsLayer.clearLayers();
       map.remove();
       mapRef.current = null;
       resultsLayerRef.current = null;
     };
-  }, [fallbackCenter.latitude, fallbackCenter.longitude]);
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;

@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import PGCard from '@/components/PGCard';
-import FilterBar, { Filters, defaultFilters } from '@/components/FilterBar';
+import FilterBar, { Filters, PRICE_MAX, PRICE_MIN, defaultFilters } from '@/components/FilterBar';
 import { fetchPublicListings } from '@/lib/api/listings';
 import { distanceKm, hasCoordinates, listingCoordinates, type Coordinates } from '@/lib/location/geo';
 import { MapPin, SearchX } from 'lucide-react';
@@ -35,6 +35,20 @@ function parseRadiusKm(value: string | null): number {
   return Math.min(MAX_SEARCH_RADIUS_KM, Math.max(MIN_SEARCH_RADIUS_KM, parsed));
 }
 
+function parsePrice(value: string | null, fallback: number): number {
+  if (!value) return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(PRICE_MAX, Math.max(PRICE_MIN, parsed));
+}
+
+function normalizePriceRange(minValue: string | null, maxValue: string | null): [number, number] {
+  const minPrice = parsePrice(minValue, PRICE_MIN);
+  const maxPrice = parsePrice(maxValue, PRICE_MAX);
+
+  return minPrice <= maxPrice ? [minPrice, maxPrice] : [maxPrice, minPrice];
+}
+
 function listingMatchesSearchText(pg: PGListing, query: string | null): boolean {
   const terms = query
     ?.toLowerCase()
@@ -48,16 +62,26 @@ function listingMatchesSearchText(pg: PGListing, query: string | null): boolean 
   return terms.some((term) => haystack.includes(term));
 }
 
+function compareListings(a: PGListing, b: PGListing): number {
+  return (
+    a.name.localeCompare(b.name) ||
+    a.address.localeCompare(b.address) ||
+    a.id.localeCompare(b.id)
+  );
+}
+
 const Listings = () => {
   const searchParams = useSearchParams();
   const queryParam = searchParams.get('q');
   const latParam = parseCoordinate(searchParams.get('lat'));
   const lngParam = parseCoordinate(searchParams.get('lng'));
+  const minPriceParam = searchParams.get('minPrice');
+  const maxPriceParam = searchParams.get('maxPrice');
   const initialRadiusKm = parseRadiusKm(searchParams.get('radiusKm'));
-  const [activeRadiusKm, setActiveRadiusKm] = useState(initialRadiusKm);
-  const [filters, setFilters] = useState<Filters>(defaultFilters);
-  const [apiListings, setApiListings] = useState<PGListing[]| null>(null);
-
+  const initialPriceRange = useMemo(
+    () => normalizePriceRange(minPriceParam, maxPriceParam),
+    [minPriceParam, maxPriceParam],
+  );
   const searchCenter = useMemo<Coordinates | null>(
     () =>
       latParam !== null && lngParam !== null
@@ -65,15 +89,36 @@ const Listings = () => {
         : null,
     [latParam, lngParam],
   );
+  const [activeRadiusKm, setActiveRadiusKm] = useState(initialRadiusKm);
+  const [activeSearchCenter, setActiveSearchCenter] = useState<Coordinates | null>(searchCenter);
+  const [filters, setFilters] = useState<Filters>({
+    ...defaultFilters,
+    priceRange: initialPriceRange,
+  });
+  const [apiListings, setApiListings] = useState<PGListing[]| null>(null);
   const searchLabel = queryParam;
 
   useEffect(() => {
+    setActiveSearchCenter(searchCenter);
     setActiveRadiusKm(initialRadiusKm);
-  }, [initialRadiusKm, latParam, lngParam, queryParam]);
+    setFilters((currentFilters) => ({
+      ...currentFilters,
+      priceRange: initialPriceRange,
+    }));
+  }, [initialPriceRange, initialRadiusKm, queryParam, searchCenter]);
 
-  const handleMapRadiusChange = useCallback((nextRadiusKm: number) => {
+  const handleMapViewportChange = useCallback((nextCenter: Coordinates, nextRadiusKm: number) => {
     const roundedRadiusKm = Math.ceil(nextRadiusKm / 5) * 5;
     const nextParsedRadiusKm = parseRadiusKm(String(roundedRadiusKm));
+    setActiveSearchCenter((currentCenter) => {
+      if (
+        currentCenter &&
+        distanceKm(currentCenter, nextCenter) < 0.2
+      ) {
+        return currentCenter;
+      }
+      return nextCenter;
+    });
     setActiveRadiusKm((currentRadiusKm) => (
       nextParsedRadiusKm !== currentRadiusKm ? nextParsedRadiusKm : currentRadiusKm
     ));
@@ -82,16 +127,16 @@ const Listings = () => {
   useEffect(() => {
     let cancelled = false;
     void fetchPublicListings({
-      latitude: searchCenter?.latitude,
-      longitude: searchCenter?.longitude,
-      radiusKm: searchCenter ? activeRadiusKm : null,
+      latitude: activeSearchCenter?.latitude,
+      longitude: activeSearchCenter?.longitude,
+      radiusKm: activeSearchCenter ? activeRadiusKm : null,
     }).then((rows) => {
       if (!cancelled) setApiListings(rows);
     });
     return () => {
       cancelled = true;
     };
-  }, [activeRadiusKm, searchCenter]);
+  }, [activeRadiusKm, activeSearchCenter]);
 
   const filtered = useMemo(() => {
     const baseListings = apiListings ?? [];
@@ -100,9 +145,9 @@ const Listings = () => {
       if (filters.roomType && !pg.roomTypes.includes(filters.roomType)) return false;
       if (pg.price < filters.priceRange[0] || pg.price > filters.priceRange[1]) return false;
       if (filters.amenities.length > 0 && !filters.amenities.every((a) => pg.amenities.includes(a))) return false;
-      if (searchCenter) {
+      if (activeSearchCenter) {
         if (hasCoordinates(pg)) {
-          return distanceKm(searchCenter, listingCoordinates(pg)) <= activeRadiusKm;
+          return distanceKm(activeSearchCenter, listingCoordinates(pg)) <= activeRadiusKm;
         }
         return listingMatchesSearchText(pg, queryParam);
       }
@@ -110,16 +155,8 @@ const Listings = () => {
       return true;
     });
 
-    if (!searchCenter) return rows;
-
-    return [...rows].sort(
-      (a, b) => {
-        const distanceA = hasCoordinates(a) ? distanceKm(searchCenter, listingCoordinates(a)) : Number.MAX_SAFE_INTEGER;
-        const distanceB = hasCoordinates(b) ? distanceKm(searchCenter, listingCoordinates(b)) : Number.MAX_SAFE_INTEGER;
-        return distanceA - distanceB;
-      },
-    );
-  }, [filters, apiListings, searchCenter, queryParam, activeRadiusKm]);
+    return [...rows].sort(compareListings);
+  }, [filters, apiListings, activeSearchCenter, queryParam, activeRadiusKm]);
 
   return (
     <div className="pb-20 md:pb-0">
@@ -160,10 +197,10 @@ const Listings = () => {
             <div className="sticky top-20 h-[calc(100vh-6rem)] overflow-hidden rounded-2xl border border-border bg-card card-shadow">
               <ListingsMap
                 listings={filtered}
-                searchCenter={searchCenter}
+                searchCenter={activeSearchCenter}
                 searchLabel={searchLabel}
                 radiusKm={activeRadiusKm}
-                onRadiusChange={handleMapRadiusChange}
+                onViewportChange={handleMapViewportChange}
               />
             </div>
           </div>

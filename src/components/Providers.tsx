@@ -5,6 +5,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { SeekerAuthProvider } from "@/components/SeekerAuthProvider";
+import { MessagingProvider } from "@/components/messaging/MessagingProvider";
+import { MessagingDock } from "@/components/messaging/MessagingDock";
 import { useState } from "react";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -13,11 +15,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <SeekerAuthProvider>
-        <TooltipProvider>
-          {children}
-          <Toaster />
-          <Sonner />
-        </TooltipProvider>
+        <MessagingProvider>
+          <TooltipProvider>
+            {children}
+            <MessagingDock />
+            <Toaster />
+            <Sonner />
+          </TooltipProvider>
+        </MessagingProvider>
       </SeekerAuthProvider>
     </QueryClientProvider>
   );
