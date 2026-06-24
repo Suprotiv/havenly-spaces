@@ -45,7 +45,6 @@ function compactPlaceLabel(feature: PhotonFeature, fallback: string): string {
 }
 
 const MIN_SEARCH_RADIUS_KM = 5;
-const MAX_SEARCH_RADIUS_KM = 80;
 const INDIA_BBOX = {
   minLongitude: 68.1,
   minLatitude: 6.5,
@@ -63,7 +62,7 @@ function isWithinIndiaBounds(latitude: number, longitude: number): boolean {
 }
 
 function clampRadius(radiusKm: number): number {
-  return Math.min(MAX_SEARCH_RADIUS_KM, Math.max(MIN_SEARCH_RADIUS_KM, Math.round(radiusKm)));
+  return Math.max(MIN_SEARCH_RADIUS_KM, Math.round(radiusKm));
 }
 
 function distanceKm(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {

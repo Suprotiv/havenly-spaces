@@ -20,7 +20,6 @@ const ListingsMap = dynamic(() => import('@/components/ListingsMap'), {
 
 const DEFAULT_SEARCH_RADIUS_KM = 18;
 const MIN_SEARCH_RADIUS_KM = 3;
-const MAX_SEARCH_RADIUS_KM = 100;
 
 function parseCoordinate(value: string | null): number | null {
   if (!value) return null;
@@ -32,7 +31,7 @@ function parseRadiusKm(value: string | null): number {
   if (!value) return DEFAULT_SEARCH_RADIUS_KM;
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return DEFAULT_SEARCH_RADIUS_KM;
-  return Math.min(MAX_SEARCH_RADIUS_KM, Math.max(MIN_SEARCH_RADIUS_KM, parsed));
+  return Math.max(MIN_SEARCH_RADIUS_KM, parsed);
 }
 
 function parsePrice(value: string | null, fallback: number): number {

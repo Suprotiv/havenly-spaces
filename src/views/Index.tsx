@@ -25,7 +25,7 @@ const Index = () => {
   return (
     <div className="pb-20 md:pb-0">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-background">
+      <section className="relative z-20 overflow-visible bg-background">
         <div className="grid lg:grid-cols-2 lg:min-h-[min(660px,88vh)]">
           {/* Text panel */}
           <div className="order-2 lg:order-1 flex flex-col justify-center px-6 py-14 sm:px-8 sm:py-16 md:py-20 lg:pl-12 lg:pr-8 xl:pl-16 xl:pr-12 2xl:pl-[max(3rem,calc((100vw-87.5rem)/2+1.5rem))] lg:border-r lg:border-border">
@@ -75,7 +75,7 @@ const Index = () => {
             </motion.div>
           </div>
           {/* Image panel */}
-          <div className="order-1 lg:order-2 relative min-h-[240px] sm:min-h-[320px] lg:min-h-full">
+          <div className="order-1 lg:order-2 relative min-h-[240px] overflow-hidden sm:min-h-[320px] lg:min-h-full">
             <img
               src={heroImage}
               alt="Co-living space"

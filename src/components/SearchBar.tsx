@@ -121,7 +121,7 @@ const SearchBar = ({ variant = 'hero', autoFocus = false, onOpenChange }: Search
   const isNavbar = variant === 'navbar';
 
   return (
-    <div className={`relative z-[1000] w-full ${isNavbar ? 'max-w-xl' : 'max-w-2xl mx-auto'}`}>
+    <div className={`isolate relative z-[1000] w-full ${isNavbar ? 'max-w-xl' : 'max-w-2xl mx-auto'}`}>
       <AnimatePresence>
         {searchOpen && (
           <motion.button
@@ -151,7 +151,7 @@ const SearchBar = ({ variant = 'hero', autoFocus = false, onOpenChange }: Search
               : 'border-border card-shadow'
           }`}
         >
-          <div className={`flex min-w-0 flex-1 items-center gap-3 rounded-full ${isNavbar ? 'px-3 py-1.5' : 'px-4 py-2.5'}`}>
+          <div className={`flex min-w-0 flex-1 items-center gap-2 rounded-full sm:gap-3 ${isNavbar ? 'px-2 py-1.5 sm:px-3' : 'px-3 py-2.5 sm:px-4'}`}>
             <div className={`flex flex-shrink-0 items-center justify-center rounded-full bg-teal/10 ${isNavbar ? 'h-8 w-8' : 'h-9 w-9'}`}>
               <MapPin className="h-4 w-4 text-teal" />
             </div>
@@ -171,20 +171,20 @@ const SearchBar = ({ variant = 'hero', autoFocus = false, onOpenChange }: Search
               />
             </label>
           </div>
-          <div className="relative min-w-0 flex-shrink-0 border-l border-border pl-2">
+          <div className="relative min-w-0 flex-shrink-0 border-l border-border pl-1 sm:pl-2">
             <button
               type="button"
               onClick={() => {
                 setFocused(false);
                 setPriceOpen((open) => !open);
               }}
-              className={`flex items-center gap-2 rounded-full px-3 text-left transition-colors hover:bg-secondary ${isNavbar ? 'h-9 max-w-36' : 'h-12 max-w-44'}`}
+              className={`flex items-center justify-center gap-2 rounded-full px-2 text-left transition-colors hover:bg-secondary sm:px-3 ${isNavbar ? 'h-9 max-w-36 max-[420px]:w-9 max-[420px]:px-0' : 'h-12 max-w-44 max-[420px]:w-10 max-[420px]:px-0'}`}
               aria-expanded={priceOpen}
             >
               <div className={`flex flex-shrink-0 items-center justify-center rounded-full bg-primary/10 ${isNavbar ? 'h-7 w-7' : 'h-8 w-8'}`}>
                 <IndianRupee className="h-4 w-4 text-primary" />
               </div>
-              <span className="min-w-0">
+              <span className="min-w-0 max-[420px]:hidden">
                 <span className="block text-[10px] font-bold uppercase tracking-wide text-foreground">Price</span>
                 <span className="block truncate text-xs text-muted-foreground">{priceLabel}</span>
               </span>

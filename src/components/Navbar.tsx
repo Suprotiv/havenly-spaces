@@ -34,30 +34,30 @@ const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border nav-shadow">
-      <div className="container flex items-center justify-between h-16">
-        <Link href="/" className="flex items-center gap-2.5 group">
+      <div className="container flex items-center justify-between gap-3 h-16">
+        <Link href="/" className="flex shrink-0 items-center gap-2 group sm:gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-sm group-hover:bg-primary/90 transition-colors">
             <span className="text-primary-foreground font-display font-bold text-sm">S</span>
           </div>
-          <span className="font-display font-bold text-xl text-foreground hidden sm:block">StayNest</span>
+          <span className="font-display font-bold text-lg text-foreground sm:text-xl">StayNest</span>
         </Link>
 
-        <div ref={searchRef} className="relative hidden md:block">
+        <div ref={searchRef} className="relative flex min-w-0 flex-1 justify-end md:block md:flex-none">
           <button
             type="button"
             onClick={() => setSearchOpen((open) => !open)}
-            className="flex items-center bg-secondary rounded-full px-4 py-2 gap-3 border border-border hover:border-teal/30 hover:shadow-md transition-all cursor-pointer"
+            className="flex min-w-0 items-center gap-2 rounded-full border border-border bg-secondary px-3 py-2 transition-all hover:border-teal/30 hover:shadow-md md:gap-3 md:px-4"
           >
-            <span className="text-sm font-medium text-foreground border-r border-border pr-3">Anywhere</span>
-            <span className="text-sm font-medium text-foreground border-r border-border pr-3">Any price</span>
-            <span className="text-sm text-muted-foreground pr-1">Search</span>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span className="min-w-0 truncate text-sm font-medium text-foreground md:border-r md:border-border md:pr-3">Anywhere</span>
+            <span className="hidden text-sm font-medium text-foreground border-r border-border pr-3 md:inline">Any price</span>
+            <span className="hidden text-sm text-muted-foreground pr-1 sm:inline">Search</span>
+            <div className="w-8 h-8 shrink-0 rounded-full bg-primary flex items-center justify-center">
               <Search className="w-4 h-4 text-primary-foreground" />
             </div>
           </button>
 
           {searchOpen ? (
-            <div className="absolute left-1/2 top-full z-50 mt-3 w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2">
+            <div className="fixed left-4 right-4 top-20 z-50 md:absolute md:left-1/2 md:right-auto md:top-full md:mt-3 md:w-[min(36rem,calc(100vw-2rem))] md:-translate-x-1/2">
               <SearchBar variant="navbar" autoFocus onOpenChange={setSearchOpen} />
             </div>
           ) : null}
